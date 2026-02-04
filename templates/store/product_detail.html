@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="pt-24 pb-20 bg-white min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <a href="{% url 'products' %}" class="mb-6 text-gray-500 hover:text-brand-600 flex items-center gap-2 inline-block">
+            <i class="fas fa-arrow-left"></i> Back to Shop
+        </a>
+        
+        <div class="grid lg:grid-cols-2 gap-12 mt-6">
+            <!-- Image Section -->
+            <div class="space-y-4">
+                <div class="aspect-w-1 aspect-h-1 bg-gray-100 rounded-2xl overflow-hidden h-[500px]">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="w-full h-full object-cover" id="main-image" alt="{{ product.name }}">
+                    {% else %}
+                    <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600" class="w-full h-full object-cover" id="main-image" alt="{{ product.name }}">
+                    {% endif %}
+                </div>
+                <div class="flex gap-4">
+                    <div class="w-20 h-20 rounded-lg border-2 border-brand-500 overflow-hidden cursor-pointer">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" class="w-full h-full object-cover">
+                        {% else %}
+                        <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600" class="w-full h-full object-cover">
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Details Section -->
+            <div class="flex flex-col justify-center">
+                <div class="text-sm text-brand-600 font-bold uppercase tracking-wider mb-2">{{ product.category.name }}</div>
+                <h1 class="text-4xl font-serif font-bold text-gray-900 mb-4">{{ product.name }}</h1>
+                <div class="flex items-center gap-4 mb-6">
+                    {% if product.discount_price %}
+                    <span class="text-3xl font-bold text-gray-900">${{ product.discount_price }}</span>
+                    <span class="text-xl text-gray-400 line-through">${{ product.price }}</span>
+                    <span class="px-3 py-1 bg-green-100 text-green-700 text-sm font-bold rounded-full">Save ${{ product.price|add:"-"|add:product.discount_price|cut:"-" }}</span>
+                    {% else %}
+                    <span class="text-3xl font-bold text-gray-900">${{ product.price }}</span>
+                    {% endif %}
+                    <div class="flex text-yellow-400 text-sm">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                    </div>
+                    <span class="text-gray-400 text-sm">(128 reviews)</span>
+                </div>
+                
+                <p class="text-gray-600 leading-relaxed mb-8 text-lg">
+                    {{ product.description }}
+                </p>
+
+                <!-- Stock Status -->
+                <div class="mb-6">
+                    {% if product.stock > 10 %}
+                    <span class="text-green-600 font-semibold"><i class="fas fa-check-circle mr-1"></i> In Stock</span>
+                    {% elif product.stock > 0 %}
+                    <span class="text-orange-600 font-semibold"><i class="fas fa-exclamation-circle mr-1"></i> Only {{ product.stock }} left in stock</span>
+                    {% else %}
+                    <span class="text-red-600 font-semibold"><i class="fas fa-times-circle mr-1"></i> Out of Stock</span>
+                    {% endif %}
+                </div>
+
+                <form action="{% url 'add_to_cart' product.id %}" method="POST" class="flex gap-4 mb-8">
+                    {% csrf_token %}
+                    <div class="flex items-center border border-gray-300 rounded-lg">
+                        <button type="button" onclick="decrementQty()" class="px-4 py-2 text-gray-600 hover:bg-gray-100">-</button>
+                        <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="w-16 text-center border-none focus:ring-0" id="qty-input">
+                        <button type="button" onclick="incrementQty()" class="px-4 py-2 text-gray-600 hover:bg-gray-100">+</button>
+                    </div>
+                    <button type="submit" {% if product.stock == 0 %}disabled{% endif %} class="flex-grow bg-brand-800 text-white font-bold py-3 rounded-lg hover:bg-brand-900 transition shadow-lg flex justify-center items-center gap-2 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                        <i class="fas fa-shopping-bag"></i> Add to Cart
+                    </button>
+                    <button type="button" onclick="document.getElementById('wishlist-form').submit()" class="w-14 flex items-center justify-center border border-gray-300 rounded-lg hover:border-red-300 hover:bg-red-50 text-gray-400 hover:text-red-500 transition">
+                        <i class="{% if in_wishlist %}fas text-red-500{% else %}far{% endif %} fa-heart text-xl"></i>
+                    </button>
+                </form>
+
+                <form id="wishlist-form" action="{% url 'add_to_wishlist' product.id %}" method="POST" class="hidden">
+                    {% csrf_token %}
+                </form>
+
+                <div class="grid grid-cols-3 gap-4 border-t border-gray-100 pt-8">
+                    <div class="text-center">
+                        <i class="fas fa-truck text-2xl text-brand-500 mb-2"></i>
+                        <p class="text-xs font-bold text-gray-900">Free Shipping</p>
+                    </div>
+                    <div class="text-center">
+                        <i class="fas fa-shield-alt text-2xl text-brand-500 mb-2"></i>
+                        <p class="text-xs font-bold text-gray-900">2 Year Warranty</p>
+                    </div>
+                    <div class="text-center">
+                        <i class="fas fa-undo text-2xl text-brand-500 mb-2"></i>
+                        <p class="text-xs font-bold text-gray-900">30 Day Returns</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Related Products -->
+        {% if related_products %}
+        <div class="mt-20">
+            <h2 class="text-2xl font-serif font-bold text-gray-900 mb-8">You May Also Like</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {% for related in related_products %}
+                <div class="product-card bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 group">
+                    <a href="{% url 'product_detail' related.slug %}">
+                        <div class="relative h-48 overflow-hidden bg-gray-100">
+                            {% if related.image %}
+                            <img src="{{ related.image.url }}" alt="{{ related.name }}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                            {% else %}
+                            <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600" alt="{{ related.name }}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                            {% endif %}
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-serif font-bold text-gray-900 truncate">{{ related.name }}</h3>
+                            <span class="text-brand-800 font-bold">${{ related.discount_price|default:related.price }}</span>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    function incrementQty() {
+        const input = document.getElementById('qty-input');
+        const max = parseInt(input.max) || 99;
+        if (parseInt(input.value) < max) {
+            input.value = parseInt(input.value) + 1;
+        }
+    }
+    function decrementQty() {
+        const input = document.getElementById('qty-input');
+        if (parseInt(input.value) > 1) {
+            input.value = parseInt(input.value) - 1;
+        }
+    }
+</script>
+{% endblock %}
+{% endblock %}

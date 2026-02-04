@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YourStore | Home Decor E-Commerce</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #f8f5f2; /* Warm off-white */
+            color: #2d3748;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Playfair Display', serif;
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .product-card {
+            transition: all 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Custom Toast Animation */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast {
+            animation: slideIn 0.5s ease-out forwards;
+        }
+        .modal-enter {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            500: '#e67e22', // Burnt Orange
+                            600: '#d35400',
+                            800: '#5d4037', // Brown
+                            900: '#3e2723',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <!-- Application Root -->
+    <div id="app"></div>
+
+    <script>
+        // --- Data & State Management ---
+        const DB = {
+            currentUser: null, // Will hold user object or admin object
+            cart: [],
+            wishlist: [],
+            orders: [],
+            users: [
+                { id: 1, name: 'Alice Smith', email: 'alice@example.com', password: '1234', role: 'user', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150' },
+                { id: 2, name: 'Admin User', email: 'admin@store.com', password: 'admin', role: 'admin', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150' }
+            ],
+            categories: [
+                { id: 'living', name: 'Living Room', icon: 'fa-couch' },
+                { id: 'dining', name: 'Dining', icon: 'fa-utensils' },
+                { id: 'kitchen', name: 'Kitchen', icon: 'fa-blender' },
+                { id: 'bedroom', name: 'Bedroom', icon: 'fa-bed' },
+                { id: 'handmade', name: 'Handmade', icon: 'fa-hand-sparkles' },
+                { id: 'hall', name: 'Hall', icon: 'fa-door-open' },
+                { id: 'sofas', name: 'Sofas', icon: 'fa-chair' },
+                { id: 'wall', name: 'Wall Decor', icon: 'fa-paint-roller' },
+                { id: 'arts', name: 'Arts & Plants', icon: 'fa-palette' }
+            ],
+            products: [
+                { id: 1, name: 'Velvet Tufted Sofa', price: 899, category: 'sofas', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600', stock: 10, rating: 4.8, description: 'Luxurious emerald green velvet sofa perfect for modern living rooms.' },
+                { id: 2, name: 'Ceramic Vase Set', price: 45, category: 'living', image: 'https://images.unsplash.com/photo-1581783342308-f792ca43d5b1?w=600', stock: 25, rating: 4.5, description: 'Minimalist white ceramic vases for floral arrangements.' },
+                { id: 3, name: 'Abstract Wall Art', price: 120, category: 'wall', image: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600', stock: 5, rating: 4.9, description: 'Large canvas print featuring abstract geometric shapes.' },
+                { id: 4, name: 'Rustic Dining Table', price: 650, category: 'dining', image: 'https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=600', stock: 3, rating: 4.7, description: 'Solid oak wood dining table seating up to 6 people.' },
+                { id: 5, name: 'Hanging Pothos', price: 25, category: 'arts', image: 'https://images.unsplash.com/photo-1596547609652-9cf5d8d76921?w=600', stock: 50, rating: 4.6, description: 'Live pothos plant in a woven hanger. Purifies the air.' },
+                { id: 6, name: 'Linen Bedding Set', price: 140, category: 'bedroom', image: 'https://images.unsplash.com/photo-1631679706909-1844bbd07221?w=600', stock: 15, rating: 4.8, description: '100% organic linen bedding set in soft beige tones.' },
+                { id: 7, name: 'Handmade Macrame', price: 35, category: 'handmade', image: 'https://images.unsplash.com/photo-1528578577235-b963df6db908?w=600', stock: 8, rating: 4.4, description: 'Bohemian wall hanging made from natural cotton cord.' },
+                { id: 8, name: 'Marble Coasters', price: 28, category: 'kitchen', image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=600', stock: 40, rating: 4.3, description: 'Set of 4 hexagonal marble coasters with gold edges.' },
+                { id: 9, name: 'Floor Mirror', price: 220, category: 'hall', image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=600', stock: 6, rating: 4.9, description: 'Full-length arched mirror with gold frame.' },
+                { id: 10, name: 'Modern Desk Lamp', price: 85, category: 'living', image: 'https://images.unsplash.com/photo-1507473888900-52e1adad5474?w=600', stock: 12, rating: 4.6, description: 'Adjustable brass desk lamp with Edison bulb.' },
+                { id: 11, name: 'Kitchen Storage Jar', price: 18, category: 'kitchen', image: 'https://images.unsplash.com/photo-1584269600519-112d071b35e6?w=600', stock: 60, rating: 4.2, description: 'Airtight glass jar for storing pasta and grains.' },
+                { id: 12, name: 'Velvet Cushion', price: 32, category: 'bedroom', image: 'https://images.unsplash.com/photo-1584100936595-c0654b55a2e6?w=600', stock: 30, rating: 4.5, description: 'Soft mustard yellow velvet cushion cover.' }
+            ]
+        };
+
+        // --- Router & View Manager ---
+        const Router = {
+            currentPage: 'landing',
+            
+            navigate(page, params = {}) {
+                this.currentPage = page;
+                window.scrollTo(0,0);
+                this.render();
+            },
+
+            render() {
+                const app = document.getElementById('app');
+                app.innerHTML = '';
+
+                // Render Common Elements
+                if (this.currentPage !== 'login' && this.currentPage !== 'register' && this.currentPage !== 'admin-login') {
+                    app.appendChild(Components.Navbar());
+                }
+
+                // Render Page Content
+                let pageContent;
+                switch(this.currentPage) {
+                    case 'landing': pageContent = Pages.Landing(); break;
+                    case 'shop': pageContent = Pages.Shop(); break;
+                    case 'product': pageContent = Pages.ProductDetail(); break; // Needs param handling
+                    case 'cart': pageContent = Pages.Cart(); break;
+                    case 'wishlist': pageContent = Pages.Wishlist(); break;
+                    case 'orders': pageContent = Pages.Orders(); break;
+                    case 'profile': pageContent = Pages.Profile(); break;
+                    case 'admin-dashboard': pageContent = Pages.AdminDashboard(); break;
+                    case 'login': pageContent = Pages.Login('user'); break;
+                    case 'register': pageContent = Pages.Register(); break;
+                    case 'admin-login': pageContent = Pages.Login('admin'); break;
+                    case 'about': pageContent = Pages.Static('About Us', 'We are YourStore, curating the finest home decor.'); break;
+                    case 'contact': pageContent = Pages.Static('Contact Us', 'Email us at support@yourstore.com'); break;
+                    default: pageContent = Pages.Landing();
+                }
+                
+                app.appendChild(pageContent);
+                app.appendChild(Components.Footer());
+                
+                // Re-trigger animations
+                gsap.from(".product-card", { y: 20, opacity: 0, stagger: 0.1, duration: 0.5 });
+            }
+        };
+
+        // --- UI Components ---
+        const Components = {
+            Navbar() {
+                const nav = document.createElement('nav');
+                nav.className = 'fixed w-full z-50 glass-nav transition-all duration-300';
+                
+                const isAdmin = DB.currentUser && DB.currentUser.role === 'admin';
+                const isLoggedIn = !!DB.currentUser;
+
+                // Nav Links
+                let links = '';
+                if (isAdmin) {
+                    links = `<a onclick="Router.navigate('admin-dashboard')" class="cursor-pointer hover:text-brand-500 font-semibold">Dashboard</a>`;
+                } else {
+                    links = `
+                        <div class="hidden md:flex space-x-8 items-center">
+                            <a onclick="Router.navigate('landing')" class="cursor-pointer hover:text-brand-500 font-semibold">Home</a>
+                            <div class="relative group">
+                                <button class="hover:text-brand-500 font-semibold flex items-center gap-1">
+                                    Categories <i class="fas fa-chevron-down text-xs"></i>
+                                </button>
+                                <div class="absolute top-full left-0 w-48 bg-white shadow-xl rounded-lg py-2 hidden group-hover:block border border-gray-100">
+                                    ${DB.categories.map(c => `<a onclick="Router.navigate('shop'); setTimeout(()=>ShopController.filter('${c.id}'), 100)" class="block px-4 py-2 hover:bg-brand-50 cursor-pointer text-sm">${c.name}</a>`).join('')}
+                                </div>
+                            </div>
+                            <a onclick="Router.navigate('shop')" class="cursor-pointer hover:text-brand-500 font-semibold">Shop</a>
+                            <a onclick="Router.navigate('about')" class="cursor-pointer hover:text-brand-500 font-semibold">About</a>
+                            <a onclick="Router.navigate('contact')" class="cursor-pointer hover:text-brand-500 font-semibold">Contact</a>
+                        </div>
+                    `;
+                }
+
+                // Right Icons
+                let rightIcons = '';
+                if (isLoggedIn) {
+                    rightIcons = `
+                        <div class="flex items-center space-x-6">
+                            ${!isAdmin ? `
+                            <a onclick="Router.navigate('wishlist')" class="hover:text-brand-500 relative cursor-pointer">
+                                <i class="far fa-heart text-xl"></i>
+                                <span id="wishlist-count" class="absolute -top-2 -right-2 bg-brand-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">${DB.wishlist.length}</span>
+                            </a>
+                            <a onclick="Router.navigate('cart')" class="hover:text-brand-500 relative cursor-pointer">
+                                <i class="fas fa-shopping-bag text-xl"></i>
+                                <span id="cart-count" class="absolute -top-2 -right-2 bg-brand-800 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">${DB.cart.reduce((a,b)=>a+b.qty,0)}</span>
+                            </a>
+                            ` : ''}
+                            <div class="relative group">
+                                <img src="${DB.currentUser.avatar}" class="w-10 h-10 rounded-full object-cover border-2 border-brand-500 cursor-pointer">
+                                <div class="absolute right-0 top-full w-48 bg-white shadow-xl rounded-lg py-2 hidden group-hover:block border border-gray-100 mt-2 text-right">
+                                    <a onclick="Router.navigate('profile')" class="block px-4 py-2 hover:bg-brand-50 cursor-pointer text-sm">My Profile</a>
+                                    ${!isAdmin ? `<a onclick="Router.navigate('orders')" class="block px-4 py-2 hover:bg-brand-50 cursor-pointer text-sm">My Orders</a>` : ''}
+                                    <div class="border-t border-gray-100 my-1"></div>
+                                    <a onclick="AuthController.logout()" class="block px-4 py-2 hover:bg-red-50 cursor-pointer text-sm text-red-600">Logout</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    rightIcons = `
+                        <div class="flex items-center space-x-4">
+                            <button onclick="Router.navigate('login')" class="px-4 py-2 text-sm font-semibold hover:text-brand-600">Login</button>
+                            <button onclick="Router.navigate('register')" class="px-5 py-2 bg-brand-800 text-white text-sm font-semibold rounded-full hover:bg-brand-900 transition shadow-lg">Register</button>
+                        </div>
+                    `;
+                }
+
+                nav.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="flex justify-between items-center h-20">
+                            <!-- Logo -->
+                            <div class="flex-shrink-0 flex items-center cursor-pointer" onclick="Router.navigate('landing')">
+                                <i class="fas fa-couch text-3xl text-brand-500 mr-2"></i>
+                                <span class="font-serif text-2xl font-bold text-gray-900 tracking-tight">YourStore</span>
+                            </div>
+
+                            <!-- Desktop Menu -->
+                            <div class="hidden md:flex space-x-8">
+                                ${links}
+                            </div>
+
+                            <!-- Right Icons -->
+                            <div class="flex items-center">
+                                ${rightIcons}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return nav;
+            },
+
+            Footer() {
+                const footer = document.createElement('footer');
+                footer.className = 'bg-brand-900 text-white pt-16 pb-8';
+                footer.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+                            <div class="col-span-1 md:col-span-1">
+                                <div class="flex items-center mb-4">
+                                    <i class="fas fa-couch text-2xl text-brand-500 mr-2"></i>
+                                    <span class="font-serif text-xl font-bold">YourStore</span>
+                                </div>
+                                <p class="text-gray-400 text-sm leading-relaxed">
+                                    Elevating your living spaces with curated decor, furniture, and art. Designed for the modern home.
+                                </p>
+                            </div>
+                            <div>
+                                <h4 class="font-serif text-lg mb-4">Shop</h4>
+                                <ul class="space-y-2 text-sm text-gray-400">
+                                    <li><a href="#" class="hover:text-white">New Arrivals</a></li>
+                                    <li><a href="#" class="hover:text-white">Best Sellers</a></li>
+                                    <li><a href="#" class="hover:text-white">Furniture</a></li>
+                                    <li><a href="#" class="hover:text-white">Decor</a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-serif text-lg mb-4">Support</h4>
+                                <ul class="space-y-2 text-sm text-gray-400">
+                                    <li><a href="#" class="hover:text-white">Help Center</a></li>
+                                    <li><a href="#" class="hover:text-white">Shipping & Returns</a></li>
+                                    <li><a href="#" class="hover:text-white">Order Status</a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-serif text-lg mb-4">Stay Updated</h4>
+                                <div class="flex">
+                                    <input type="email" placeholder="Enter your email" class="bg-brand-800 text-white px-4 py-2 rounded-l-lg focus:outline-none w-full text-sm border border-brand-800">
+                                    <button class="bg-brand-500 px-4 py-2 rounded-r-lg hover:bg-brand-600 transition">Join</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-t border-brand-800 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
+                            <p>&copy; 2026 YourStore. All rights reserved.</p>
+                            <div class="flex space-x-4 mt-4 md:mt-0">
+                                <a href="#" class="hover:text-white"><i class="fab fa-instagram"></i></a>
+                                <a href="#" class="hover:text-white"><i class="fab fa-facebook"></i></a>
+                                <a href="#" class="hover:text-white"><i class="fab fa-pinterest"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return footer;
+            },
+
+            ProductCard(product) {
+                const inCart = DB.cart.find(item => item.id === product.id);
+                const inWishlist = DB.wishlist.find(item => item.id === product.id);
+                
+                const card = document.createElement('div');
+                card.className = 'product-card bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 group cursor-pointer relative';
+                card.onclick = (e) => {
+                    if(!e.target.closest('button')) {
+                        Router.navigate('product'); 
+                        // In a real app, pass ID. Here we set activeProduct global for demo
+                        window.activeProduct = product;
+                    }
+                };
+
+                card.innerHTML = `
+                    <div class="relative h-64 overflow-hidden bg-gray-100">
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                        <button onclick="CartController.toggleWishlist(${product.id}, this)" class="absolute top-3 right-3 w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center hover:bg-red-50 transition z-10">
+                            <i class="${inWishlist ? 'fas text-red-500' : 'far text-gray-400'} fa-heart transition-colors"></i>
+                        </button>
+                        ${product.stock < 10 ? `<span class="absolute top-3 left-3 bg-brand-500 text-white text-xs font-bold px-2 py-1 rounded">Only ${product.stock} left</span>` : ''}
+                        
+                        <!-- Quick Add Overlay -->
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300 bg-gradient-to-t from-black/50 to-transparent flex justify-center">
+                             <button onclick="CartController.addToCart(${product.id})" class="bg-white text-gray-900 px-6 py-2 rounded-full font-bold text-sm shadow-lg hover:bg-brand-500 hover:text-white transition w-full">
+                                Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="text-xs text-gray-500 mb-1 uppercase tracking-wide">${product.category}</div>
+                        <h3 class="font-serif text-lg font-bold text-gray-900 mb-2 truncate">${product.name}</h3>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xl font-bold text-brand-800">$${product.price}</span>
+                            <div class="flex text-yellow-400 text-xs">
+                                ${'<i class="fas fa-star"></i>'.repeat(Math.floor(product.rating))}
+                                ${product.rating % 1 !== 0 ? '<i class="fas fa-star-half-alt"></i>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return card;
+            },
+
+            Toast(message, type = 'success') {
+                const toast = document.createElement('div');
+                const colors = type === 'success' ? 'bg-green-600' : 'bg-red-600';
+                toast.className = `fixed bottom-5 right-5 ${colors} text-white px-6 py-3 rounded-lg shadow-2xl flex items-center gap-3 z-50 toast`;
+                toast.innerHTML = `
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+                    <span class="font-medium">${message}</span>
+                `;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+        };
+
+        // --- Pages ---
+        const Pages = {
+            Landing() {
+                const container = document.createElement('div');
+                
+                // Hero Section
+                const hero = document.createElement('section');
+                hero.className = 'relative pt-20 pb-20 lg:pt-32 lg:pb-32 overflow-hidden';
+                hero.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                        <div class="grid lg:grid-cols-2 gap-12 items-center">
+                            <div class="space-y-8 animate-fade-in-up">
+                                <span class="inline-block px-4 py-1 rounded-full bg-brand-100 text-brand-600 text-sm font-bold tracking-wide">New Collection 2026</span>
+                                <h1 class="text-5xl lg:text-7xl font-serif font-bold text-gray-900 leading-tight">
+                                    Elevate Your <br><span class="text-brand-500 italic">Living Space</span>
+                                </h1>
+                                <p class="text-lg text-gray-600 max-w-md leading-relaxed">
+                                    Discover curated furniture and decor that transforms your house into a home. Handpicked for quality and style.
+                                </p>
+                                <div class="flex gap-4">
+                                    <button onclick="Router.navigate('shop')" class="px-8 py-4 bg-brand-800 text-white rounded-full font-bold shadow-lg hover:bg-brand-900 hover:shadow-xl transition transform hover:-translate-y-1">
+                                        Shop Now
+                                    </button>
+                                    <button onclick="Router.navigate('about')" class="px-8 py-4 bg-white text-brand-800 border border-brand-200 rounded-full font-bold hover:bg-brand-50 transition">
+                                        Learn More
+                                    </button>
+                                </div>
+                                <div class="pt-8 flex gap-8 border-t border-gray-200">
+                                    <div>
+                                        <p class="text-3xl font-bold text-gray-900">20k+</p>
+                                        <p class="text-sm text-gray-500">Products</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-3xl font-bold text-gray-900">12k+</p>
+                                        <p class="text-sm text-gray-500">Happy Clients</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-3xl font-bold text-gray-900">4.9</p>
+                                        <p class="text-sm text-gray-500">Rating</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative lg:h-[600px] h-[400px]">
+                                <div class="absolute top-0 right-0 w-3/4 h-full bg-brand-200 rounded-bl-[100px] rounded-tr-[50px] -z-10"></div>
+                                <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800" class="absolute top-10 right-10 w-2/3 h-[80%] object-cover rounded-tl-[50px] rounded-br-[50px] shadow-2xl" alt="Interior">
+                                <img src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400" class="absolute bottom-0 left-0 w-1/2 h-[50%] object-cover rounded-tr-[50px] rounded-bl-[50px] shadow-xl border-4 border-white" alt="Sofa detail">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(hero);
+
+                // Categories Grid
+                const categoriesSec = document.createElement('section');
+                categoriesSec.className = 'py-20 bg-white';
+                categoriesSec.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center mb-16">
+                            <h2 class="text-3xl md:text-4xl font-serif font-bold text-gray-900 mb-4">Shop by Category</h2>
+                            <p class="text-gray-500 max-w-2xl mx-auto">Explore our wide range of collections designed for every corner of your home.</p>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                            ${DB.categories.map(cat => `
+                                <div onclick="Router.navigate('shop'); setTimeout(()=>ShopController.filter('${cat.id}'), 100)" class="group cursor-pointer text-center">
+                                    <div class="w-20 h-20 mx-auto bg-brand-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-brand-500 transition duration-300">
+                                        <i class="fas ${cat.icon} text-2xl text-brand-600 group-hover:text-white transition"></i>
+                                    </div>
+                                    <h3 class="font-bold text-gray-900 group-hover:text-brand-500 transition">${cat.name}</h3>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(categoriesSec);
+
+                // Featured Products
+                const featured = document.createElement('section');
+                featured.className = 'py-20 bg-gray-50';
+                featured.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="flex justify-between items-end mb-12">
+                            <div>
+                                <h2 class="text-3xl md:text-4xl font-serif font-bold text-gray-900">Trending Now</h2>
+                                <p class="text-gray-500 mt-2">Our most popular picks this week.</p>
+                            </div>
+                            <button onclick="Router.navigate('shop')" class="hidden md:block text-brand-600 font-bold hover:text-brand-800">View All <i class="fas fa-arrow-right ml-2"></i></button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                            ${DB.products.slice(0, 4).map(p => Components.ProductCard(p).outerHTML).join('')}
+                        </div>
+                        <div class="mt-12 text-center md:hidden">
+                            <button onclick="Router.navigate('shop')" class="px-6 py-3 bg-white border border-gray-300 rounded-full font-bold text-gray-700">View All Products</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(featured);
+
+                return container;
+            },
+
+            Shop() {
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-gray-50';
+                
+                container.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+                            <h1 class="text-3xl font-serif font-bold text-gray-900">All Products</h1>
+                            <div class="mt-4 md:mt-0 flex gap-4 w-full md:w-auto">
+                                <div class="relative flex-grow md:flex-grow-0">
+                                    <input type="text" id="search-input" placeholder="Search furniture..." class="pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:border-brand-500 w-full md:w-64">
+                                    <i class="fas fa-search absolute left-4 top-3 text-gray-400"></i>
+                                </div>
+                                <select id="sort-select" class="px-4 py-2 rounded-full border border-gray-300 focus:outline-none bg-white">
+                                    <option value="default">Sort By</option>
+                                    <option value="price-low">Price: Low to High</option>
+                                    <option value="price-high">Price: High to Low</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col lg:flex-row gap-8">
+                            <!-- Sidebar Filters -->
+                            <div class="w-full lg:w-64 flex-shrink-0">
+                                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-24">
+                                    <h3 class="font-bold text-lg mb-4">Categories</h3>
+                                    <div class="space-y-2" id="category-filters">
+                                        <button onclick="ShopController.filter('all')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-brand-50 text-brand-600 font-semibold bg-brand-50 cat-btn" data-cat="all">All Products</button>
+                                        ${DB.categories.map(c => `
+                                            <button onclick="ShopController.filter('${c.id}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-brand-50 text-gray-600 cat-btn" data-cat="${c.id}">${c.name}</button>
+                                        `).join('')}
+                                    </div>
+                                    
+                                    <h3 class="font-bold text-lg mt-8 mb-4">Price Range</h3>
+                                    <input type="range" min="0" max="1000" value="1000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-brand-500" id="price-range">
+                                    <div class="flex justify-between text-sm text-gray-500 mt-2">
+                                        <span>$0</span>
+                                        <span id="price-value">$1000</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Product Grid -->
+                            <div class="flex-grow">
+                                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <!-- Products injected here -->
+                                </div>
+                                <div id="no-results" class="hidden text-center py-20">
+                                    <i class="fas fa-search text-4xl text-gray-300 mb-4"></i>
+                                    <p class="text-gray-500">No products found matching your criteria.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Init Shop Logic after append
+                setTimeout(() => ShopController.init(), 0);
+
+                return container;
+            },
+
+            ProductDetail() {
+                const p = window.activeProduct || DB.products[0];
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 bg-white min-h-screen';
+                
+                container.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <button onclick="Router.navigate('shop')" class="mb-6 text-gray-500 hover:text-brand-600 flex items-center gap-2">
+                            <i class="fas fa-arrow-left"></i> Back to Shop
+                        </button>
+                        
+                        <div class="grid lg:grid-cols-2 gap-12">
+                            <!-- Image Section -->
+                            <div class="space-y-4">
+                                <div class="aspect-w-1 aspect-h-1 bg-gray-100 rounded-2xl overflow-hidden h-[500px]">
+                                    <img src="${p.image}" class="w-full h-full object-cover" id="main-image">
+                                </div>
+                                <div class="flex gap-4">
+                                    <div class="w-20 h-20 rounded-lg border-2 border-brand-500 overflow-hidden cursor-pointer"><img src="${p.image}" class="w-full h-full object-cover"></div>
+                                    <div class="w-20 h-20 rounded-lg border border-gray-200 overflow-hidden cursor-pointer opacity-70 hover:opacity-100"><img src="${p.image}" class="w-full h-full object-cover filter sepia"></div>
+                                    <div class="w-20 h-20 rounded-lg border border-gray-200 overflow-hidden cursor-pointer opacity-70 hover:opacity-100"><img src="${p.image}" class="w-full h-full object-cover filter grayscale"></div>
+                                </div>
+                            </div>
+
+                            <!-- Details Section -->
+                            <div class="flex flex-col justify-center">
+                                <div class="text-sm text-brand-600 font-bold uppercase tracking-wider mb-2">${p.category}</div>
+                                <h1 class="text-4xl font-serif font-bold text-gray-900 mb-4">${p.name}</h1>
+                                <div class="flex items-center gap-4 mb-6">
+                                    <span class="text-3xl font-bold text-gray-900">$${p.price}</span>
+                                    <div class="flex text-yellow-400 text-sm">
+                                        ${'<i class="fas fa-star"></i>'.repeat(5)}
+                                    </div>
+                                    <span class="text-gray-400 text-sm">(128 reviews)</span>
+                                </div>
+                                
+                                <p class="text-gray-600 leading-relaxed mb-8 text-lg">
+                                    ${p.description} Crafted with premium materials to ensure durability and style. Perfect for contemporary homes looking for a touch of elegance.
+                                </p>
+
+                                <div class="flex gap-4 mb-8">
+                                    <div class="flex items-center border border-gray-300 rounded-lg">
+                                        <button class="px-4 py-2 text-gray-600 hover:bg-gray-100" onclick="this.nextElementSibling.value = Math.max(1, parseInt(this.nextElementSibling.value)-1)">-</button>
+                                        <input type="text" value="1" class="w-12 text-center border-none focus:ring-0" readonly>
+                                        <button class="px-4 py-2 text-gray-600 hover:bg-gray-100" onclick="this.previousElementSibling.value = parseInt(this.previousElementSibling.value)+1">+</button>
+                                    </div>
+                                    <button onclick="CartController.addToCart(${p.id}, parseInt(this.previousElementSibling.children[1].value)); Router.navigate('cart')" class="flex-grow bg-brand-800 text-white font-bold py-3 rounded-lg hover:bg-brand-900 transition shadow-lg flex justify-center items-center gap-2">
+                                        <i class="fas fa-shopping-bag"></i> Add to Cart
+                                    </button>
+                                    <button onclick="CartController.toggleWishlist(${p.id}, this)" class="w-14 flex items-center justify-center border border-gray-300 rounded-lg hover:border-red-300 hover:bg-red-50 text-gray-400 hover:text-red-500 transition">
+                                        <i class="far fa-heart text-xl"></i>
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-4 border-t border-gray-100 pt-8">
+                                    <div class="text-center">
+                                        <i class="fas fa-truck text-2xl text-brand-500 mb-2"></i>
+                                        <p class="text-xs font-bold text-gray-900">Free Shipping</p>
+                                    </div>
+                                    <div class="text-center">
+                                        <i class="fas fa-shield-alt text-2xl text-brand-500 mb-2"></i>
+                                        <p class="text-xs font-bold text-gray-900">2 Year Warranty</p>
+                                    </div>
+                                    <div class="text-center">
+                                        <i class="fas fa-undo text-2xl text-brand-500 mb-2"></i>
+                                        <p class="text-xs font-bold text-gray-900">30 Day Returns</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            Cart() {
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-gray-50';
+                
+                const total = DB.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                
+                if (DB.cart.length === 0) {
+                    container.innerHTML = `
+                        <div class="max-w-7xl mx-auto px-4 text-center py-20">
+                            <i class="fas fa-shopping-basket text-6xl text-gray-300 mb-6"></i>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4">Your Cart is Empty</h2>
+                            <p class="text-gray-500 mb-8">Looks like you haven't added anything yet.</p>
+                            <button onclick="Router.navigate('shop')" class="px-8 py-3 bg-brand-800 text-white rounded-full font-bold">Start Shopping</button>
+                        </div>
+                    `;
+                    return container;
+                }
+
+                container.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h1 class="text-3xl font-serif font-bold text-gray-900 mb-8">Shopping Cart</h1>
+                        <div class="flex flex-col lg:flex-row gap-8">
+                            <!-- Cart Items -->
+                            <div class="flex-grow bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div class="divide-y divide-gray-100">
+                                    ${DB.cart.map(item => `
+                                        <div class="p-6 flex items-center gap-6">
+                                            <img src="${item.image}" class="w-24 h-24 object-cover rounded-lg">
+                                            <div class="flex-grow">
+                                                <h3 class="font-bold text-lg text-gray-900">${item.name}</h3>
+                                                <p class="text-sm text-gray-500 capitalize">${item.category}</p>
+                                                <div class="mt-2 font-bold text-brand-800">$${item.price}</div>
+                                            </div>
+                                            <div class="flex items-center gap-3">
+                                                <button onclick="CartController.updateQty(${item.id}, -1)" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center">-</button>
+                                                <span class="font-bold w-4 text-center">${item.qty}</span>
+                                                <button onclick="CartController.updateQty(${item.id}, 1)" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center">+</button>
+                                            </div>
+                                            <button onclick="CartController.remove(${item.id})" class="text-gray-400 hover:text-red-500 ml-4"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Summary -->
+                            <div class="w-full lg:w-96 flex-shrink-0">
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sticky top-24">
+                                    <h3 class="font-bold text-lg mb-4">Order Summary</h3>
+                                    <div class="space-y-2 mb-4 text-sm">
+                                        <div class="flex justify-between text-gray-600"><span>Subtotal</span><span>$${total}</span></div>
+                                        <div class="flex justify-between text-gray-600"><span>Shipping</span><span>Free</span></div>
+                                        <div class="flex justify-between text-gray-600"><span>Tax</span><span>$${(total * 0.1).toFixed(2)}</span></div>
+                                    </div>
+                                    <div class="border-t border-gray-100 pt-4 mb-6">
+                                        <div class="flex justify-between font-bold text-lg text-gray-900">
+                                            <span>Total</span>
+                                            <span>$${(total * 1.1).toFixed(2)}</span>
+                                        </div>
+                                    </div>
+                                    <button onclick="CartController.checkout()" class="w-full py-4 bg-brand-800 text-white rounded-lg font-bold shadow-lg hover:bg-brand-900 transition">Proceed to Checkout</button>
+                                    <button onclick="Router.navigate('shop')" class="w-full py-3 mt-3 text-brand-600 font-bold text-sm hover:underline">Continue Shopping</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            Wishlist() {
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-gray-50';
+                
+                if (DB.wishlist.length === 0) {
+                    container.innerHTML = `
+                        <div class="max-w-7xl mx-auto px-4 text-center py-20">
+                            <i class="far fa-heart text-6xl text-gray-300 mb-6"></i>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4">Your Wishlist is Empty</h2>
+                            <button onclick="Router.navigate('shop')" class="px-8 py-3 bg-brand-800 text-white rounded-full font-bold">Discover Products</button>
+                        </div>
+                    `;
+                    return container;
+                }
+
+                container.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h1 class="text-3xl font-serif font-bold text-gray-900 mb-8">My Wishlist</h1>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            ${DB.wishlist.map(p => Components.ProductCard(p).outerHTML).join('')}
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            Orders() {
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-gray-50';
+                
+                // Mock Orders if empty
+                if (DB.orders.length === 0) {
+                    DB.orders = [
+                        { id: 'ORD-7782', date: '2026-01-15', total: 120.00, status: 'Delivered', items: ['Abstract Wall Art'] },
+                        { id: 'ORD-7733', date: '2026-01-28', total: 45.50, status: 'Shipped', items: ['Ceramic Vase Set'] }
+                    ];
+                }
+
+                container.innerHTML = `
+                    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h1 class="text-3xl font-serif font-bold text-gray-900 mb-8">My Orders</h1>
+                        <div class="space-y-4">
+                            ${DB.orders.map(order => `
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                                    <div class="flex flex-wrap justify-between items-center mb-4 pb-4 border-b border-gray-100">
+                                        <div>
+                                            <p class="text-sm text-gray-500">Order Number</p>
+                                            <p class="font-bold text-gray-900">${order.id}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-500">Date</p>
+                                            <p class="font-bold text-gray-900">${order.date}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-500">Total</p>
+                                            <p class="font-bold text-gray-900">$${order.total.toFixed(2)}</p>
+                                        </div>
+                                        <div>
+                                            <span class="px-3 py-1 rounded-full text-xs font-bold ${order.status === 'Delivered' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}">${order.status}</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-4">
+                                        <div class="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
+                                            <i class="fas fa-box"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-900">${order.items.join(', ')}</p>
+                                            <button class="text-brand-600 text-sm hover:underline mt-1">View Order Details</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            Profile() {
+                const u = DB.currentUser;
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-gray-50 flex justify-center';
+                
+                container.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-100 w-full max-w-md overflow-hidden">
+                        <div class="h-32 bg-brand-800"></div>
+                        <div class="px-8 pb-8">
+                            <div class="relative -mt-12 mb-6 flex justify-center">
+                                <div class="relative">
+                                    <img src="${u.avatar}" class="w-24 h-24 rounded-full border-4 border-white object-cover shadow-md">
+                                    <button class="absolute bottom-0 right-0 bg-brand-500 text-white w-8 h-8 rounded-full flex items-center justify-center shadow-sm hover:bg-brand-600">
+                                        <i class="fas fa-camera text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <form onsubmit="AuthController.updateProfile(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-1">Full Name</label>
+                                    <input type="text" name="name" value="${u.name}" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-1">Email Address</label>
+                                    <input type="email" name="email" value="${u.email}" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-1">New Password</label>
+                                    <input type="password" name="password" placeholder="Leave blank to keep current" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+                                </div>
+                                
+                                <div class="pt-4">
+                                    <button type="submit" class="w-full py-3 bg-brand-800 text-white rounded-lg font-bold hover:bg-brand-900 transition">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            AdminDashboard() {
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-gray-100';
+
+                // Tabs state
+                const tabs = ['Dashboard', 'Products', 'Orders', 'Users'];
+                let activeTab = 'Dashboard';
+
+                // Stats
+                const totalSales = 45230;
+                const totalUsers = DB.users.length;
+                const totalProducts = DB.products.length;
+
+                const renderContent = () => {
+                    let content = '';
+                    if (activeTab === 'Dashboard') {
+                        content = `
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-brand-500">
+                                    <div class="text-gray-500 text-sm font-bold uppercase">Total Sales</div>
+                                    <div class="text-3xl font-bold text-gray-900 mt-2">$${totalSales}</div>
+                                </div>
+                                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
+                                    <div class="text-gray-500 text-sm font-bold uppercase">Total Users</div>
+                                    <div class="text-3xl font-bold text-gray-900 mt-2">${totalUsers}</div>
+                                </div>
+                                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
+                                    <div class="text-gray-500 text-sm font-bold uppercase">Products</div>
+                                    <div class="text-3xl font-bold text-gray-900 mt-2">${totalProducts}</div>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-xl shadow-sm p-6">
+                                <h3 class="font-bold text-lg mb-4">Recent Orders</h3>
+                                <table class="w-full text-sm text-left">
+                                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                        <tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Customer</th><th class="px-4 py-3">Total</th><th class="px-4 py-3">Status</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr class="border-b"><td class="px-4 py-3">#1234</td><td class="px-4 py-3">Alice Smith</td><td class="px-4 py-3">$120</td><td class="px-4 py-3"><span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Completed</span></td></tr>
+                                        <tr class="border-b"><td class="px-4 py-3">#1235</td><td class="px-4 py-3">John Doe</td><td class="px-4 py-3">$450</td><td class="px-4 py-3"><span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">Pending</span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    } else if (activeTab === 'Products') {
+                        content = `
+                            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                                <div class="p-6 border-b flex justify-between items-center">
+                                    <h3 class="font-bold text-lg">Manage Products</h3>
+                                    <button onclick="AdminController.addProductPrompt()" class="px-4 py-2 bg-brand-800 text-white rounded-lg text-sm"><i class="fas fa-plus mr-2"></i>Add Product</button>
+                                </div>
+                                <table class="w-full text-sm text-left">
+                                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                        <tr><th class="px-6 py-3">Image</th><th class="px-6 py-3">Name</th><th class="px-6 py-3">Price</th><th class="px-6 py-3">Stock</th><th class="px-6 py-3">Action</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        ${DB.products.map(p => `
+                                            <tr class="bg-white border-b hover:bg-gray-50">
+                                                <td class="px-6 py-4"><img src="${p.image}" class="w-10 h-10 rounded object-cover"></td>
+                                                <td class="px-6 py-4 font-medium text-gray-900">${p.name}</td>
+                                                <td class="px-6 py-4">$${p.price}</td>
+                                                <td class="px-6 py-4">${p.stock}</td>
+                                                <td class="px-6 py-4">
+                                                    <button class="text-blue-600 hover:underline mr-3">Edit</button>
+                                                    <button onclick="AdminController.deleteProduct(${p.id})" class="text-red-600 hover:underline">Delete</button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    } else if (activeTab === 'Users') {
+                        content = `
+                             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                        <tr><th class="px-6 py-3">User</th><th class="px-6 py-3">Email</th><th class="px-6 py-3">Role</th><th class="px-6 py-3">Action</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        ${DB.users.map(u => `
+                                            <tr class="bg-white border-b hover:bg-gray-50">
+                                                <td class="px-6 py-4 flex items-center gap-3">
+                                                    <img src="${u.avatar}" class="w-8 h-8 rounded-full">
+                                                    <span class="font-medium">${u.name}</span>
+                                                </td>
+                                                <td class="px-6 py-4">${u.email}</td>
+                                                <td class="px-6 py-4"><span class="px-2 py-1 rounded text-xs ${u.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'}">${u.role}</span></td>
+                                                <td class="px-6 py-4">
+                                                    <button class="text-blue-600 hover:underline mr-3">Edit</button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    }
+
+                    document.getElementById('admin-content').innerHTML = content;
+                };
+
+                container.innerHTML = `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h1 class="text-3xl font-serif font-bold text-gray-900 mb-8">Admin Panel</h1>
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <div class="w-full md:w-64 flex-shrink-0">
+                                <div class="bg-white rounded-xl shadow-sm p-4 space-y-1">
+                                    ${tabs.map(tab => `
+                                        <button onclick="switchTab('${tab}')" class="w-full text-left px-4 py-3 rounded-lg font-semibold transition ${activeTab === tab ? 'bg-brand-50 text-brand-800' : 'text-gray-600 hover:bg-gray-50'}">
+                                            ${tab}
+                                        </button>
+                                    `).join('')}
+                                    <div class="border-t border-gray-100 my-2"></div>
+                                    <button onclick="AuthController.logout()" class="w-full text-left px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 font-semibold">Logout</button>
+                                </div>
+                            </div>
+                            <div class="flex-grow" id="admin-content">
+                                <!-- Content injected via renderContent -->
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                window.switchTab = (tab) => {
+                    activeTab = tab;
+                    // Re-render just the inner part would be better but for this simple structure we re-render page content
+                    // Ideally we'd just update the DOM, but calling render() is easier for this demo
+                    renderContent(); 
+                };
+
+                setTimeout(renderContent, 0);
+                return container;
+            },
+
+            Login(type) {
+                const container = document.createElement('div');
+                container.className = 'min-h-screen flex items-center justify-center bg-brand-50 p-4';
+                
+                const isAdmin = type === 'admin';
+                
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+                        <div class="p-8">
+                            <div class="text-center mb-8">
+                                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-brand-100 text-brand-600 mb-4">
+                                    <i class="fas ${isAdmin ? 'fa-user-shield' : 'fa-user'} text-xl"></i>
+                                </div>
+                                <h2 class="text-2xl font-serif font-bold text-gray-900">${isAdmin ? 'Admin Login' : 'Welcome Back'}</h2>
+                                <p class="text-gray-500 text-sm mt-2">Enter your credentials to access your account.</p>
+                            </div>
+                            
+                            <form onsubmit="AuthController.login(event, '${type}')" class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                                    <div class="relative">
+                                        <i class="fas fa-envelope absolute left-3 top-3 text-gray-400"></i>
+                                        <input type="email" name="email" required class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition" placeholder="${isAdmin ? 'admin@store.com' : 'you@example.com'}">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <div class="relative">
+                                        <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                                        <input type="password" name="password" required class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition" placeholder="••••••••">
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between text-sm">
+                                    <label class="flex items-center text-gray-600">
+                                        <input type="checkbox" class="mr-2 rounded text-brand-500 focus:ring-brand-500"> Remember me
+                                    </label>
+                                    <a href="#" class="text-brand-600 hover:underline">Forgot password?</a>
+                                </div>
+                                <button type="submit" class="w-full py-3 bg-brand-800 text-white rounded-lg font-bold shadow-lg hover:bg-brand-900 transition transform active:scale-95">Sign In</button>
+                            </form>
+
+                            ${!isAdmin ? `
+                            <div class="mt-6 text-center text-sm">
+                                <span class="text-gray-500">Don't have an account?</span>
+                                <a onclick="Router.navigate('register')" class="text-brand-600 font-bold hover:underline cursor-pointer">Sign up</a>
+                            </div>
+                            ` : ''}
+                        </div>
+                        <div class="bg-gray-50 px-8 py-4 text-center border-t border-gray-100">
+                            <a onclick="Router.navigate('landing')" class="text-gray-500 text-sm hover:text-gray-900 flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fas fa-arrow-left"></i> Back to Home
+                            </a>
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            Register() {
+                const container = document.createElement('div');
+                container.className = 'min-h-screen flex items-center justify-center bg-brand-50 p-4';
+                
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+                        <div class="p-8">
+                            <div class="text-center mb-8">
+                                <h2 class="text-2xl font-serif font-bold text-gray-900">Create Account</h2>
+                                <p class="text-gray-500 text-sm mt-2">Join us to start shopping.</p>
+                            </div>
+                            
+                            <form onsubmit="AuthController.register(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                                    <input type="text" name="name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                                    <input type="email" name="email" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <input type="password" name="password" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Profile Picture URL</label>
+                                    <input type="text" name="avatar" placeholder="https://..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none">
+                                    <p class="text-xs text-gray-400 mt-1">Leave blank for default avatar</p>
+                                </div>
+                                <button type="submit" class="w-full py-3 bg-brand-800 text-white rounded-lg font-bold shadow-lg hover:bg-brand-900 transition mt-4">Create Account</button>
+                            </form>
+
+                            <div class="mt-6 text-center text-sm">
+                                <span class="text-gray-500">Already have an account?</span>
+                                <a onclick="Router.navigate('login')" class="text-brand-600 font-bold hover:underline cursor-pointer">Log in</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return container;
+            },
+
+            Static(title, text) {
+                const container = document.createElement('div');
+                container.className = 'pt-24 pb-20 min-h-screen bg-white';
+                container.innerHTML = `
+                    <div class="max-w-3xl mx-auto px-4 text-center">
+                        <h1 class="text-4xl font-serif font-bold text-gray-900 mb-6">${title}</h1>
+                        <p class="text-lg text-gray-600 leading-relaxed">${text}</p>
+                        <div class="mt-12">
+                            <button onclick="Router.navigate('landing')" class="px-8 py-3 bg-brand-800 text-white rounded-full font-bold">Go Home</button>
+                        </div>
+                    </div>
+                `;
+                return container;
+            }
+        };
+
+        // --- Controllers ---
+        const AuthController = {
+            login(e, type) {
+                e.preventDefault();
+                const email = e.target.email.value;
+                const password = e.target.password.value;
+
+                // Mock Validation
+                const user = DB.users.find(u => u.email === email && u.password === password);
+                
+                if (user) {
+                    if (type === 'admin' && user.role !== 'admin') {
+                        Components.Toast('You are not authorized as admin', 'error');
+                        return;
+                    }
+                    DB.currentUser = user;
+                    Components.Toast(`Welcome back, ${user.name}!`);
+                    Router.navigate(user.role === 'admin' ? 'admin-dashboard' : 'landing');
+                } else {
+                    Components.Toast('Invalid credentials', 'error');
+                }
+            },
+
+            register(e) {
+                e.preventDefault();
+                const name = e.target.name.value;
+                const email = e.target.email.value;
+                const password = e.target.password.value;
+                const avatar = e.target.avatar.value || 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+
+                if (DB.users.find(u => u.email === email)) {
+                    Components.Toast('Email already exists', 'error');
+                    return;
+                }
+
+                const newUser = {
+                    id: DB.users.length + 1,
+                    name, email, password, avatar, role: 'user'
+                };
+                
+                DB.users.push(newUser);
+                DB.currentUser = newUser;
+                Components.Toast('Account created successfully!');
+                Router.navigate('landing');
+            },
+
+            logout() {
+                DB.currentUser = null;
+                DB.cart = []; // Clear cart on logout for simplicity
+                Components.Toast('Logged out successfully');
+                Router.navigate('landing');
+            },
+
+            updateProfile(e) {
+                e.preventDefault();
+                const name = e.target.name.value;
+                const email = e.target.email.value;
+                const password = e.target.password.value;
+
+                DB.currentUser.name = name;
+                DB.currentUser.email = email;
+                if (password) DB.currentUser.password = password;
+
+                Components.Toast('Profile updated');
+                Router.render(); // Re-render to update nav name/avatar
+            }
+        };
+
+        const ShopController = {
+            init() {
+                this.filter('all');
+                
+                // Search Listener
+                const searchInput = document.getElementById('search-input');
+                if(searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        const term = e.target.value.toLowerCase();
+                        const filtered = DB.products.filter(p => p.name.toLowerCase().includes(term));
+                        this.renderGrid(filtered);
+                    });
+                }
+            },
+
+            filter(category) {
+                // Update UI active state
+                document.querySelectorAll('.cat-btn').forEach(btn => {
+                    if(btn.dataset.cat === category) {
+                        btn.classList.remove('text-gray-600', 'bg-white');
+                        btn.classList.add('text-brand-600', 'font-semibold', 'bg-brand-50');
+                    } else {
+                        btn.classList.add('text-gray-600');
+                        btn.classList.remove('text-brand-600', 'font-semibold', 'bg-brand-50');
+                    }
+                });
+
+                if (category === 'all') {
+                    this.renderGrid(DB.products);
+                } else {
+                    const filtered = DB.products.filter(p => p.category === category);
+                    this.renderGrid(filtered);
+                }
+            },
+
+            renderGrid(products) {
+                const grid = document.getElementById('product-grid');
+                const noResults = document.getElementById('no-results');
+                if (!grid) return;
+
+                if (products.length === 0) {
+                    grid.innerHTML = '';
+                    noResults.classList.remove('hidden');
+                } else {
+                    noResults.classList.add('hidden');
+                    grid.innerHTML = products.map(p => Components.ProductCard(p).outerHTML).join('');
+                    // Re-attach event listeners for the new HTML strings? 
+                    // Actually outerHTML creates strings, losing listeners inside ProductCard.
+                    // Better approach for prod, but here let's just rely on onclick attributes in the HTML string inside ProductCard.
+                }
+            }
+        };
+
+        const CartController = {
+            addToCart(id, qty = 1) {
+                const product = DB.products.find(p => p.id === id);
+                const existing = DB.cart.find(item => item.id === id);
+
+                if (existing) {
+                    existing.qty += qty;
+                } else {
+                    DB.cart.push({ ...product, qty: qty });
+                }
+                
+                Components.Toast(`${product.name} added to cart`);
+                Router.render(); // Update counts
+            },
+
+            updateQty(id, change) {
+                const item = DB.cart.find(i => i.id === id);
+                if (item) {
+                    item.qty += change;
+                    if (item.qty <= 0) this.remove(id);
+                    else Router.render();
+                }
+            },
+
+            remove(id) {
+                DB.cart = DB.cart.filter(i => i.id !== id);
+                Router.render();
+            },
+
+            toggleWishlist(id, btnElement) {
+                const index = DB.wishlist.findIndex(i => i.id === id);
+                const icon = btnElement.querySelector('i');
+                
+                if (index === -1) {
+                    const product = DB.products.find(p => p.id === id);
+                    DB.wishlist.push(product);
+                    icon.classList.remove('far', 'text-gray-400');
+                    icon.classList.add('fas', 'text-red-500');
+                    Components.Toast('Added to Wishlist');
+                } else {
+                    DB.wishlist.splice(index, 1);
+                    icon.classList.remove('fas', 'text-red-500');
+                    icon.classList.add('far', 'text-gray-400');
+                    Components.Toast('Removed from Wishlist');
+                }
+                Router.render();
+            },
+
+            checkout() {
+                if (DB.cart.length === 0) return;
+                
+                // Create Order
+                const total = DB.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                const newOrder = {
+                    id: 'ORD-' + Math.floor(Math.random() * 10000),
+                    date: new Date().toISOString().split('T')[0],
+                    total: total,
+                    status: 'Processing',
+                    items: DB.cart.map(i => i.name)
+                };
+                
+                DB.orders.unshift(newOrder);
+                DB.cart = [];
+                Components.Toast('Order placed successfully!');
+                Router.navigate('orders');
+            }
+        };
+
+        const AdminController = {
+            deleteProduct(id) {
+                if(confirm('Are you sure you want to delete this product?')) {
+                    DB.products = DB.products.filter(p => p.id !== id);
+                    Router.navigate('admin-dashboard'); // Refresh
+                }
+            },
+            addProductPrompt() {
+                // Simple prompt based add for demo, real app would be a modal
+                const name = prompt("Product Name:");
+                if(name) {
+                    const price = parseFloat(prompt("Price:"));
+                    const cat = prompt("Category ID (e.g. 'living'):");
+                    const newProduct = {
+                        id: Date.now(),
+                        name: name,
+                        price: price,
+                        category: cat,
+                        image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600',
+                        stock: 10,
+                        rating: 5
+                    };
+                    DB.products.push(newProduct);
+                    Router.navigate('admin-dashboard');
+                    Components.Toast('Product added');
+                }
+            }
+        };
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check for saved session (simulated)
+            // DB.currentUser = DB.users[0]; // Auto login for testing
+            Router.render();
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+{% extends 'admin_app/admin_base.html' %}
+
+{% block title %}Categories{% endblock %}
+{% block page_title %}Categories{% endblock %}
+{% block page_subtitle %}Manage product categories{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Categories List -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-serif font-bold text-lg text-gray-900">All Categories</h3>
+                <span class="text-sm text-gray-500">{{ categories|length }} categories</span>
+            </div>
+            <div class="divide-y divide-gray-100">
+                {% for category in categories %}
+                    <div class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-lg bg-brand-100 flex items-center justify-center">
+                                <i class="fas fa-{{ category.icon|default:'folder' }} text-brand-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900">{{ category.name }}</h4>
+                                <p class="text-sm text-gray-500">{{ category.product_count }} products</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="editCategory({{ category.id }}, '{{ category.name }}', '{{ category.icon }}')" class="p-2 text-gray-400 hover:text-brand-500 transition" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="confirmDeleteCategory({{ category.id }}, '{{ category.name }}')" class="p-2 text-gray-400 hover:text-red-500 transition" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="px-6 py-12 text-center text-gray-500">
+                        <i class="fas fa-tags text-4xl mb-4 text-gray-300"></i>
+                        <p>No categories found</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add/Edit Category Form -->
+    <div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h3 id="formTitle" class="font-serif font-bold text-lg text-gray-900 mb-6">Add New Category</h3>
+            
+            <form id="categoryForm" method="POST" action="{% url 'add_category' %}">
+                {% csrf_token %}
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Category Name *</label>
+                        <input type="text" name="name" id="categoryName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none" placeholder="Enter category name">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+                        <div class="relative">
+                            <input type="text" name="icon" id="categoryIcon" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none" placeholder="e.g., couch, lamp, utensils">
+                            <p class="text-xs text-gray-400 mt-1">Font Awesome icon name (without 'fa-')</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Icon Preview Grid -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Popular Icons</label>
+                        <div class="grid grid-cols-6 gap-2">
+                            {% for icon in 'couch,lamp,utensils,bed,bath,tv,leaf,paint-roller,rug,clock,image,gift'|make_list %}
+                            {% endfor %}
+                            <button type="button" onclick="selectIcon('couch')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-couch text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('lightbulb')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-lightbulb text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('utensils')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-utensils text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('bed')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-bed text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('bath')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-bath text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('tv')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-tv text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('leaf')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-leaf text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('paint-roller')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-paint-roller text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('rug')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-rug text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('clock')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-clock text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('image')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-image text-gray-600"></i>
+                            </button>
+                            <button type="button" onclick="selectIcon('gift')" class="icon-btn p-2 border border-gray-200 rounded-lg hover:border-brand-500 hover:bg-brand-50 transition">
+                                <i class="fas fa-gift text-gray-600"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3 pt-4">
+                        <button type="button" id="cancelBtn" onclick="resetForm()" class="flex-1 py-2 border border-gray-300 rounded-lg font-medium hover:bg-gray-50 transition hidden">Cancel</button>
+                        <button type="submit" id="submitBtn" class="flex-1 py-2 bg-brand-500 text-white rounded-lg font-medium hover:bg-brand-600 transition">Add Category</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div id="deleteModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+        <div class="text-center">
+            <div class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-trash text-red-600 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-serif font-bold text-gray-900 mb-2">Delete Category</h3>
+            <p class="text-gray-500 mb-6">Are you sure you want to delete "<span id="categoryNameDisplay"></span>"? Products in this category will become uncategorized.</p>
+            <form id="deleteForm" method="POST">
+                {% csrf_token %}
+                <div class="flex items-center gap-4">
+                    <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2 border border-gray-300 rounded-lg font-medium hover:bg-gray-50 transition">Cancel</button>
+                    <button type="submit" class="flex-1 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let editingId = null;
+    
+    function selectIcon(icon) {
+        document.getElementById('categoryIcon').value = icon;
+        document.querySelectorAll('.icon-btn').forEach(btn => btn.classList.remove('border-brand-500', 'bg-brand-50'));
+    }
+    
+    function editCategory(id, name, icon) {
+        editingId = id;
+        document.getElementById('formTitle').textContent = 'Edit Category';
+        document.getElementById('categoryName').value = name;
+        document.getElementById('categoryIcon').value = icon || '';
+        document.getElementById('categoryForm').action = `/admin-panel/categories/edit/${id}/`;
+        document.getElementById('submitBtn').textContent = 'Update Category';
+        document.getElementById('cancelBtn').classList.remove('hidden');
+    }
+    
+    function resetForm() {
+        editingId = null;
+        document.getElementById('formTitle').textContent = 'Add New Category';
+        document.getElementById('categoryName').value = '';
+        document.getElementById('categoryIcon').value = '';
+        document.getElementById('categoryForm').action = '{% url "add_category" %}';
+        document.getElementById('submitBtn').textContent = 'Add Category';
+        document.getElementById('cancelBtn').classList.add('hidden');
+    }
+    
+    function confirmDeleteCategory(id, name) {
+        document.getElementById('categoryNameDisplay').textContent = name;
+        document.getElementById('deleteForm').action = `/admin-panel/categories/delete/${id}/`;
+        document.getElementById('deleteModal').classList.remove('hidden');
+    }
+    
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

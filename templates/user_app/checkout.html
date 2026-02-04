@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="pt-24 pb-20 min-h-screen bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 class="text-3xl font-serif font-bold text-gray-900 mb-8">Checkout</h1>
+        
+        <form action="{% url 'checkout' %}" method="POST">
+            {% csrf_token %}
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Shipping Info -->
+                <div class="flex-grow space-y-6">
+                    <!-- Shipping Address -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">Shipping Address</h2>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">First Name</label>
+                                <input type="text" name="first_name" value="{{ user.first_name }}" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Last Name</label>
+                                <input type="text" name="last_name" value="{{ user.last_name }}" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Email Address</label>
+                            <input type="email" name="email" value="{{ user.email }}" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                        </div>
+                        <div class="mt-6">
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Phone Number</label>
+                            <input type="tel" name="phone" value="{{ user.userprofile.phone }}" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                        </div>
+                        <div class="mt-6">
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Street Address</label>
+                            <input type="text" name="address" value="{{ user.userprofile.address }}" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition" placeholder="123 Main St">
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-6 mt-6">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">City</label>
+                                <input type="text" name="city" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">State</label>
+                                <input type="text" name="state" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">ZIP Code</label>
+                                <input type="text" name="zip_code" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <h2 class="text-xl font-bold text-gray-900 mb-6">Payment Method</h2>
+                        <div class="space-y-4">
+                            <label class="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:border-brand-500 transition">
+                                <input type="radio" name="payment_method" value="cod" checked class="text-brand-500 focus:ring-brand-500">
+                                <span class="ml-3">
+                                    <span class="font-bold text-gray-900">Cash on Delivery</span>
+                                    <span class="block text-sm text-gray-500">Pay when your order arrives</span>
+                                </span>
+                            </label>
+                            <label class="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:border-brand-500 transition">
+                                <input type="radio" name="payment_method" value="card" class="text-brand-500 focus:ring-brand-500">
+                                <span class="ml-3">
+                                    <span class="font-bold text-gray-900">Credit/Debit Card</span>
+                                    <span class="block text-sm text-gray-500">Secure payment via Stripe</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="w-full lg:w-96 flex-shrink-0">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sticky top-24">
+                        <h3 class="font-bold text-lg mb-4">Order Summary</h3>
+                        
+                        <!-- Items -->
+                        <div class="space-y-4 mb-6 max-h-64 overflow-y-auto">
+                            {% for item in cart_items %}
+                            <div class="flex gap-4">
+                                {% if item.product.image %}
+                                <img src="{{ item.product.image.url }}" class="w-16 h-16 object-cover rounded-lg">
+                                {% else %}
+                                <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-image text-gray-400"></i>
+                                </div>
+                                {% endif %}
+                                <div class="flex-grow">
+                                    <h4 class="font-semibold text-gray-900 text-sm">{{ item.product.name }}</h4>
+                                    <p class="text-gray-500 text-xs">Qty: {{ item.quantity }}</p>
+                                </div>
+                                <span class="font-bold text-gray-900">${{ item.get_total }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="border-t border-gray-100 pt-4 space-y-2 text-sm">
+                            <div class="flex justify-between text-gray-600">
+                                <span>Subtotal</span>
+                                <span>${{ subtotal|floatformat:2 }}</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>Shipping</span>
+                                <span>{% if subtotal >= 100 %}Free{% else %}$10.00{% endif %}</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>Tax (10%)</span>
+                                <span>${{ tax|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-100 pt-4 mt-4 mb-6">
+                            <div class="flex justify-between font-bold text-lg text-gray-900">
+                                <span>Total</span>
+                                <span>${{ total|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-4 bg-brand-800 text-white rounded-lg font-bold shadow-lg hover:bg-brand-900 transition">
+                            <i class="fas fa-lock mr-2"></i> Place Order
+                        </button>
+                        <p class="text-center text-gray-400 text-xs mt-4">
+                            <i class="fas fa-shield-alt mr-1"></i> Your payment information is secure
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

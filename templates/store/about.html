@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us{% endblock %}
+
+{% block content %}
+<div class="pt-24 pb-20 min-h-screen bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Hero -->
+        <div class="text-center max-w-3xl mx-auto mb-16">
+            <h1 class="text-4xl md:text-5xl font-serif font-bold text-gray-900 mb-6">About YourStore</h1>
+            <p class="text-xl text-gray-600 leading-relaxed">
+                We believe every home deserves beautiful, quality furniture and decor. Since 2020, we've been curating the finest pieces to help you create spaces you love.
+            </p>
+        </div>
+
+        <!-- Image Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
+            <div class="h-80 rounded-2xl overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=600" alt="Living room" class="w-full h-full object-cover">
+            </div>
+            <div class="h-80 rounded-2xl overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600" alt="Furniture" class="w-full h-full object-cover">
+            </div>
+            <div class="h-80 rounded-2xl overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600" alt="Sofa" class="w-full h-full object-cover">
+            </div>
+        </div>
+
+        <!-- Story -->
+        <div class="grid md:grid-cols-2 gap-16 items-center mb-20">
+            <div>
+                <h2 class="text-3xl font-serif font-bold text-gray-900 mb-6">Our Story</h2>
+                <p class="text-gray-600 leading-relaxed mb-4">
+                    YourStore began with a simple idea: make beautiful home decor accessible to everyone. Our founders, passionate about interior design, noticed a gap in the market for affordable yet stylish furniture.
+                </p>
+                <p class="text-gray-600 leading-relaxed mb-4">
+                    Today, we work with artisans and manufacturers worldwide to bring you curated collections that blend quality, style, and value. Every piece in our store is carefully selected to ensure it meets our high standards.
+                </p>
+                <p class="text-gray-600 leading-relaxed">
+                    From minimalist Scandinavian designs to bold statement pieces, we offer something for every taste and every room.
+                </p>
+            </div>
+            <div class="bg-brand-50 rounded-2xl p-8">
+                <div class="grid grid-cols-2 gap-8">
+                    <div class="text-center">
+                        <p class="text-4xl font-bold text-brand-800">5000+</p>
+                        <p class="text-gray-600 mt-1">Products</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-4xl font-bold text-brand-800">12k+</p>
+                        <p class="text-gray-600 mt-1">Happy Customers</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-4xl font-bold text-brand-800">50+</p>
+                        <p class="text-gray-600 mt-1">Countries</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-4xl font-bold text-brand-800">4.9</p>
+                        <p class="text-gray-600 mt-1">Average Rating</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Values -->
+        <div class="mb-20">
+            <h2 class="text-3xl font-serif font-bold text-gray-900 mb-12 text-center">Our Values</h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="text-center p-8 rounded-2xl border border-gray-100 hover:shadow-lg transition">
+                    <div class="w-16 h-16 mx-auto bg-brand-500 rounded-full flex items-center justify-center mb-4">
+                        <i class="fas fa-leaf text-2xl text-white"></i>
+                    </div>
+                    <h3 class="font-serif text-xl font-bold text-gray-900 mb-2">Sustainability</h3>
+                    <p class="text-gray-600">We prioritize eco-friendly materials and sustainable manufacturing practices.</p>
+                </div>
+                <div class="text-center p-8 rounded-2xl border border-gray-100 hover:shadow-lg transition">
+                    <div class="w-16 h-16 mx-auto bg-brand-500 rounded-full flex items-center justify-center mb-4">
+                        <i class="fas fa-gem text-2xl text-white"></i>
+                    </div>
+                    <h3 class="font-serif text-xl font-bold text-gray-900 mb-2">Quality</h3>
+                    <p class="text-gray-600">Every product is crafted to last, using premium materials and expert craftsmanship.</p>
+                </div>
+                <div class="text-center p-8 rounded-2xl border border-gray-100 hover:shadow-lg transition">
+                    <div class="w-16 h-16 mx-auto bg-brand-500 rounded-full flex items-center justify-center mb-4">
+                        <i class="fas fa-heart text-2xl text-white"></i>
+                    </div>
+                    <h3 class="font-serif text-xl font-bold text-gray-900 mb-2">Customer First</h3>
+                    <p class="text-gray-600">Your satisfaction is our priority. We're here to help you find the perfect pieces.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="text-center bg-brand-800 rounded-2xl p-12 text-white">
+            <h2 class="text-3xl font-serif font-bold mb-4">Ready to Transform Your Space?</h2>
+            <p class="text-brand-100 mb-8 max-w-2xl mx-auto">Explore our collection and find pieces that speak to you. Free shipping on orders over $100.</p>
+            <a href="{% url 'products' %}" class="inline-block px-8 py-4 bg-white text-brand-800 rounded-full font-bold hover:bg-brand-50 transition">Shop Now</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
