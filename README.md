@@ -1,4 +1,4 @@
-# YourStore - Home Decor E-commerce Website
+# YourStore - Home Decor E-commerce Website.
 
 A beautiful Django-based e-commerce website for home decor products with Tailwind CSS styling.
 
